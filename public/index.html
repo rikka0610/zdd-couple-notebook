@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💕 ZDD - 情侣记事本</title>
+<style>
+/* ========== Reset & Base ========== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+[hidden] { display: none !important; }
+
+:root {
+  --rose: #e91e63;
+  --rose-dark: #c2185b;
+  --rose-light: #fce4ec;
+  --pink: #f8bbd0;
+  --pink-deep: #f06292;
+  --gold: #d4a574;
+  --white: #ffffff;
+  --bg: #fff5f7;
+  --text: #4a3040;
+  --text-light: #8d6e7a;
+  --shadow: 0 4px 24px rgba(233, 30, 99, 0.12);
+  --shadow-lg: 0 12px 48px rgba(233, 30, 99, 0.18);
+  --radius: 20px;
+  --radius-sm: 12px;
+  --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-image:
+    radial-gradient(ellipse at 20% 20%, rgba(233, 30, 99, 0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(244, 143, 177, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(255, 182, 193, 0.04) 0%, transparent 70%);
+}
+
+.app-container {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.page { display: none; flex-direction: column; flex: 1; }
+.page.active { display: flex; }
+
+.page-center {
+  display: flex; align-items: center; justify-content: center; flex: 1;
+  position: relative; z-index: 1;
+}
+
+/* ========== Card ========== */
+.card {
+  background: var(--white);
+  border-radius: var(--radius);
+  padding: 32px 28px;
+  box-shadow: var(--shadow);
+  position: relative;
+  z-index: 1;
+  animation: slideUp 0.5s ease;
+}
+.page-center .card { width: 100%; text-align: center; }
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.app-logo {
+  font-size: 56px; margin-bottom: 8px;
+  animation: heartbeat 1.2s ease-in-out infinite;
+}
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  15%      { transform: scale(1.15); }
+  30%      { transform: scale(1); }
+  45%      { transform: scale(1.1); }
+  60%      { transform: scale(1); }
+}
+
+.app-title {
+  font-size: 28px; font-weight: 700;
+  background: linear-gradient(135deg, var(--rose), var(--pink-deep));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 4px;
+}
+.app-subtitle {
+  font-size: 14px; color: var(--text-light); margin-bottom: 24px;
+}
+
+/* ========== Forms ========== */
+.input-group {
+  margin-bottom: 18px; text-align: left;
+}
+.input-group label {
+  display: block; font-size: 13px; font-weight: 600;
+  color: var(--text-light); margin-bottom: 6px; letter-spacing: 0.5px;
+}
+.input-group input {
+  width: 100%; padding: 13px 16px;
+  border: 2px solid #f3e0e8; border-radius: var(--radius-sm);
+  font-size: 15px; color: var(--text); background: #fefafa;
+  transition: var(--transition); outline: none; font-family: inherit;
+}
+.input-group input:focus {
+  border-color: var(--rose); background: var(--white);
+  box-shadow: 0 0 0 4px rgba(233, 30, 99, 0.06);
+}
+.input-row {
+  display: flex; gap: 12px;
+}
+.input-row .input-group { flex: 1; }
+
+.btn {
+  width: 100%; padding: 14px; border: none; border-radius: 50px;
+  font-size: 16px; font-weight: 700; cursor: pointer;
+  transition: var(--transition); font-family: inherit;
+  letter-spacing: 0.5px; position: relative; overflow: hidden;
+}
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-primary {
+  background: linear-gradient(135deg, var(--rose), var(--rose-dark));
+  color: white; box-shadow: 0 6px 20px rgba(233, 30, 99, 0.3);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(233, 30, 99, 0.4); }
+.btn-primary:active { transform: translateY(0); }
+.btn-outline {
+  background: transparent; color: var(--rose);
+  border: 2px solid var(--rose); margin-top: 10px;
+}
+.btn-outline:hover { background: var(--rose-light); }
+.btn-sm {
+  width: auto; padding: 8px 20px; font-size: 13px;
+}
+.link-btn {
+  background: none; border: none; color: var(--rose);
+  cursor: pointer; font-size: 14px; margin-top: 14px; font-family: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid rgba(233, 30, 99, 0.35);
+  outline-offset: 3px;
+}
+
+/* ========== Toast ========== */
+.toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  background: #333; color: white; padding: 12px 24px;
+  border-radius: 50px; font-size: 14px; z-index: 9999;
+  animation: toastIn 0.4s ease, toastOut 0.4s ease 2s forwards;
+  pointer-events: none;
+}
+@keyframes toastIn  { from { opacity: 0; transform: translateX(-50%) translateY(-20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; } }
+
+/* ========== Dashboard ========== */
+.dashboard-header {
+  text-align: center; padding: 24px 0 16px; position: relative; z-index: 1;
+}
+.couple-names {
+  font-size: 22px; font-weight: 700; color: var(--text);
+  margin-bottom: 6px;
+}
+.couple-names .heart-icon {
+  display: inline-block; animation: heartbeat 1.2s ease-in-out infinite;
+  margin: 0 6px; color: var(--rose);
+}
+.user-line { font-size: 12px; color: var(--text-light); }
+
+.counter-card {
+  background: linear-gradient(135deg, var(--rose), var(--rose-dark));
+  color: white; border-radius: var(--radius);
+  padding: 28px 24px; text-align: center;
+  box-shadow: 0 8px 32px rgba(233, 30, 99, 0.35);
+  position: relative; z-index: 1; overflow: hidden;
+}
+.counter-card::before {
+  content: ''; position: absolute; top: -30px; right: -30px;
+  width: 120px; height: 120px; background: rgba(255,255,255,0.06); border-radius: 50%;
+}
+.counter-label {
+  font-size: 13px; opacity: 0.9; letter-spacing: 2px;
+  margin-bottom: 12px; position: relative; z-index: 1;
+}
+.counter-days {
+  font-size: 64px; font-weight: 800; line-height: 1;
+  position: relative; z-index: 1; letter-spacing: -2px;
+}
+.counter-days small { font-size: 18px; font-weight: 400; opacity: 0.9; letter-spacing: 0; }
+.counter-detail { font-size: 14px; opacity: 0.85; margin-top: 10px; position: relative; z-index: 1; }
+.counter-date { font-size: 12px; opacity: 0.7; margin-top: 6px; position: relative; z-index: 1; }
+
+.section-title {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 17px; font-weight: 700; margin: 24px 0 14px;
+  position: relative; z-index: 1;
+}
+.section-title .icon { font-size: 22px; }
+.section-title .count {
+  font-size: 12px; color: var(--text-light); font-weight: 400;
+  margin-left: auto; background: var(--rose-light); padding: 4px 12px; border-radius: 50px;
+}
+
+/* ========== Wish List ========== */
+.wish-form {
+  display: flex; gap: 10px; margin-bottom: 14px;
+  position: relative; z-index: 1; flex-wrap: wrap;
+}
+.wish-form input {
+  flex: 1; min-width: 120px; padding: 12px 16px;
+  border: 2px solid #f3e0e8; border-radius: 50px;
+  font-size: 14px; color: var(--text); background: var(--white);
+  outline: none; transition: var(--transition); font-family: inherit;
+}
+.wish-form input:focus { border-color: var(--rose); box-shadow: 0 0 0 4px rgba(233, 30, 99, 0.06); }
+.wish-form select {
+  padding: 12px 16px; border: 2px solid #f3e0e8; border-radius: 50px;
+  font-size: 14px; color: var(--text); background: var(--white);
+  outline: none; cursor: pointer; font-family: inherit; transition: var(--transition);
+}
+.wish-form select:focus { border-color: var(--rose); }
+.wish-form .btn { width: auto; padding: 12px 24px; white-space: nowrap; }
+
+.filter-tabs {
+  display: flex; gap: 8px; margin-bottom: 14px;
+  position: relative; z-index: 1;
+}
+.filter-tab {
+  padding: 7px 16px; border-radius: 50px; font-size: 13px;
+  cursor: pointer; transition: var(--transition); font-weight: 600;
+  background: var(--white); color: var(--text-light); border: 2px solid transparent;
+}
+.filter-tab:hover { border-color: var(--pink); }
+.filter-tab.active { background: var(--rose); color: white; }
+
+.wish-list {
+  display: flex; flex-direction: column; gap: 10px;
+  position: relative; z-index: 1; padding-bottom: 40px; list-style: none;
+}
+.wish-item {
+  background: var(--white); border-radius: var(--radius-sm);
+  padding: 16px 18px; box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+  display: flex; align-items: center; gap: 14px;
+  transition: var(--transition); animation: slideUp 0.4s ease;
+  border-left: 4px solid var(--pink);
+}
+.wish-item.completed { opacity: 0.6; border-left-color: #ccc; }
+.wish-item.completed .wish-text { text-decoration: line-through; color: #aaa; }
+
+.wish-check { width: 26px; height: 26px; position: relative; flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.wish-checkbox { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.wish-check-mark {
+  width: 26px; height: 26px; border-radius: 50%; border: 2px solid #e0d0d8;
+  display: flex; align-items: center; justify-content: center;
+  transition: var(--transition); font-size: 14px; color: transparent; background: var(--white);
+}
+.wish-check:hover .wish-check-mark { border-color: var(--rose); }
+.wish-checkbox:checked + .wish-check-mark { background: var(--rose); border-color: var(--rose); color: white; }
+.wish-checkbox:checked + .wish-check-mark::after { content: '✓'; }
+.wish-checkbox:focus-visible + .wish-check-mark { outline: 3px solid rgba(233, 30, 99, 0.35); outline-offset: 3px; }
+.wish-item.completed .wish-check-mark { background: var(--rose); border-color: var(--rose); color: white; }
+
+.wish-content { flex: 1; min-width: 0; }
+.wish-text { font-size: 15px; color: var(--text); word-break: break-word; }
+.wish-meta { font-size: 11px; color: var(--text-light); margin-top: 4px; display: flex; gap: 10px; align-items: center; }
+.wish-for { background: #fff3e0; color: #e65100; padding: 2px 10px; border-radius: 50px; font-weight: 600; }
+
+.wish-delete {
+  background: none; border: none; color: #ccc; cursor: pointer;
+  font-size: 18px; padding: 4px 8px; border-radius: 8px;
+  transition: var(--transition); flex-shrink: 0;
+}
+.wish-delete:hover { color: #e53935; background: #ffebee; }
+
+.empty-state { text-align: center; padding: 40px 20px; color: var(--text-light); position: relative; z-index: 1; }
+.empty-state .icon { font-size: 48px; margin-bottom: 12px; opacity: 0.6; }
+.empty-state p { font-size: 14px; }
+
+.settings-bar {
+  display: flex; justify-content: center; gap: 12px; margin-top: 16px;
+  position: relative; z-index: 1;
+}
+.settings-bar button {
+  background: var(--white); border: 1px solid #f3e0e8;
+  padding: 8px 16px; border-radius: 50px; font-size: 12px;
+  color: var(--text-light); cursor: pointer; transition: var(--transition); font-family: inherit;
+}
+.settings-bar button:hover { border-color: var(--rose); color: var(--rose); }
+
+/* ========== Modal ========== */
+.modal-overlay {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.4); z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  animation: fadeIn 0.3s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal {
+  background: var(--white); border-radius: var(--radius);
+  padding: 28px 24px; width: 90%; max-width: 400px;
+  box-shadow: var(--shadow-lg); animation: slideUp 0.4s ease;
+}
+.modal h3 { font-size: 18px; margin-bottom: 20px; text-align: center; }
+.modal .btn { margin-top: 8px; }
+
+/* ========== Responsive ========== */
+body.modal-open { overflow: hidden; }
+@media (max-width: 380px) {
+  .card { padding: 24px 18px; }
+  .counter-days { font-size: 48px; }
+  .wish-form { flex-direction: column; }
+  .wish-form input, .wish-form select { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+
+<!-- ==================== REGISTER PAGE ==================== -->
+<div class="page active" id="pageRegister">
+  <div class="page-center">
+    <div class="card">
+      <div class="app-logo">💕</div>
+      <div class="app-title">ZDD 情侣记事本</div>
+      <div class="app-subtitle">注册一个账号，两个人共用</div>
+
+      <form id="registerForm" novalidate>
+        <div class="input-group">
+          <label for="regUsername">账号</label>
+          <input type="text" id="regUsername" placeholder="3-20 个字符" maxlength="20" autocomplete="username" required>
+        </div>
+        <div class="input-group">
+          <label for="regPassword">密码</label>
+          <input type="password" id="regPassword" placeholder="至少 6 位" minlength="6" maxlength="72" autocomplete="new-password" required>
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label for="regName1">👦 你的昵称</label>
+            <input type="text" id="regName1" placeholder="例如：小明" maxlength="12" autocomplete="nickname" required>
+          </div>
+          <div class="input-group">
+            <label for="regName2">👧 TA的昵称</label>
+            <input type="text" id="regName2" placeholder="例如：小红" maxlength="12" autocomplete="nickname" required>
+          </div>
+        </div>
+        <div class="input-group">
+          <label for="regDate">💑 在一起的日期</label>
+          <input type="date" id="regDate" required>
+        </div>
+        <button type="submit" class="btn btn-primary">💝 注册并创建空间</button>
+      </form>
+      <button type="button" class="link-btn" id="toLoginBtn">已有账号？去登录</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== LOGIN PAGE ==================== -->
+<div class="page" id="pageLogin">
+  <div class="page-center">
+    <div class="card">
+      <div class="app-logo">🔐</div>
+      <div class="app-title">欢迎回来</div>
+      <div class="app-subtitle">登录进入你们的小世界</div>
+
+      <form id="loginForm" novalidate>
+        <div class="input-group">
+          <label for="loginUsername">账号</label>
+          <input type="text" id="loginUsername" placeholder="你的账号" autocomplete="username" required>
+        </div>
+        <div class="input-group">
+          <label for="loginPassword">密码</label>
+          <input type="password" id="loginPassword" placeholder="你的密码" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary">💕 登录</button>
+      </form>
+      <button type="button" class="link-btn" id="toRegisterBtn">还没有账号？去注册</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== DASHBOARD PAGE ==================== -->
+<div class="page" id="pageDashboard">
+  <div class="app-container">
+    <div class="dashboard-header">
+      <div class="couple-names">
+        <span id="dashName1">👦</span>
+        <span class="heart-icon">💕</span>
+        <span id="dashName2">👧</span>
+      </div>
+      <div class="user-line" id="userLine"></div>
+    </div>
+
+    <div class="counter-card" id="counterCard">
+      <div class="counter-label">💖 已经在一起</div>
+      <div class="counter-days"><span id="counterDaysNum">0</span><small>天</small></div>
+      <div class="counter-detail" id="counterDetail"></div>
+      <div class="counter-date" id="counterDate"></div>
+    </div>
+
+    <div class="section-title">
+      <span class="icon">📝</span> 想为对方做的事
+      <span class="count" id="wishCount">0条</span>
+    </div>
+
+    <form class="wish-form" id="wishForm" novalidate>
+      <input type="text" id="wishInput" placeholder="写下一件想为TA做的事..." maxlength="100" required>
+      <select id="wishFor" required>
+        <option value="">给谁？</option>
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">➕ 添加</button>
+    </form>
+
+    <div class="filter-tabs" role="group" aria-label="筛选心愿状态">
+      <button type="button" class="filter-tab active" data-filter="all" aria-pressed="true">全部</button>
+      <button type="button" class="filter-tab" data-filter="active" aria-pressed="false">未完成</button>
+      <button type="button" class="filter-tab" data-filter="done" aria-pressed="false">已完成</button>
+    </div>
+
+    <ul class="wish-list" id="wishList"></ul>
+
+    <div class="empty-state" id="emptyState" hidden>
+      <div class="icon" id="emptyIcon">💌</div>
+      <p id="emptyText"></p>
+    </div>
+
+    <div class="settings-bar">
+      <button type="button" id="editDateBtn">📅 修改纪念日</button>
+      <button type="button" id="logoutBtn">🚪 退出登录</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== EDIT DATE MODAL ==================== -->
+<div class="modal-overlay" id="editDateModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editDateModalTitle">
+    <h3 id="editDateModalTitle">📅 修改纪念日</h3>
+    <form id="editDateForm" novalidate>
+      <div class="input-group">
+        <label for="editDateInput">在一起的日期</label>
+        <input type="date" id="editDateInput" required>
+      </div>
+      <button type="submit" class="btn btn-primary">💾 保存</button>
+    </form>
+    <button type="button" class="btn btn-outline" id="editDateCancelBtn">取消</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+const $ = (id) => document.getElementById(id);
+
+const state = {
+  token: localStorage.getItem('zdd_token') || null,
+  user: null,
+  wishes: [],
+  filter: 'all'
+};
+
+// ========== API ==========
+async function api(path, options = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
+  const res = await fetch(path, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || '请求失败');
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+// ========== Toast ==========
+let toastTimer = null;
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.hidden = false;
+  t.style.animation = 'none';
+  void t.offsetHeight;
+  t.style.animation = 'toastIn 0.4s ease, toastOut 0.4s ease 2s forwards';
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2400);
+}
+
+// ========== Page navigation ==========
+function showPage(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  $(pageId).classList.add('active');
+}
+
+// ========== Date helpers ==========
+function pad2(n) { return String(n).padStart(2, '0'); }
+function todayLocalDateString() {
+  const d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+function parseLocalDate(str) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+  if (!m) return null;
+  const [y, mo, d] = str.split('-').map(Number);
+  const date = new Date(y, mo - 1, d);
+  return (date.getFullYear() === y && date.getMonth() === mo - 1 && date.getDate() === d) ? date : null;
+}
+function dayNumber(date) {
+  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+}
+
+// ========== Counter ==========
+let counterTimer = null;
+function updateCounter() {
+  if (counterTimer) clearTimeout(counterTimer);
+  const dateStr = state.user.anniversary;
+  const start = parseLocalDate(dateStr);
+  const now = new Date();
+
+  if (!start || dayNumber(start) > dayNumber(now)) {
+    $('counterDaysNum').textContent = '0';
+    $('counterDetail').textContent = '期待那一天的到来~';
+    $('counterDate').textContent = '';
+  } else {
+    const totalDays = dayNumber(now) - dayNumber(start);
+    $('counterDaysNum').textContent = String(totalDays);
+
+    let years = now.getFullYear() - start.getFullYear();
+    let months = now.getMonth() - start.getMonth();
+    let days = now.getDate() - start.getDate();
+    if (days < 0) { months--; days += new Date(now.getFullYear(), now.getMonth(), 0).getDate(); }
+    if (months < 0) { years--; months += 12; }
+
+    let detail = '';
+    if (years > 0) detail += years + '年';
+    if (months > 0) detail += months + '个月';
+    if (days > 0) detail += days + '天';
+    if (!detail) detail = '今天就在一起啦！';
+    $('counterDetail').textContent = '（' + detail + '）';
+    $('counterDate').textContent = '📅 ' + dateStr + '  —  从此每一天都是情人节';
+  }
+
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+  counterTimer = setTimeout(updateCounter, next - now);
+}
+
+// ========== Wish rendering ==========
+function renderWishes() {
+  const list = $('wishList');
+  const empty = $('emptyState');
+
+  let wishes = state.wishes;
+  if (state.filter === 'active') wishes = wishes.filter(w => !w.completed);
+  else if (state.filter === 'done') wishes = wishes.filter(w => w.completed);
+
+  $('wishCount').textContent = state.wishes.length + '条';
+
+  if (wishes.length === 0) {
+    list.replaceChildren();
+    empty.hidden = false;
+    if (state.wishes.length === 0) {
+      $('emptyIcon').textContent = '💌';
+      $('emptyText').textContent = '还没有任何心愿，快写下第一件想为TA做的事吧~';
+    } else if (state.filter === 'active') {
+      $('emptyIcon').textContent = '🎉';
+      $('emptyText').textContent = '太棒了，暂时没有未完成的心愿';
+    } else {
+      $('emptyIcon').textContent = '📝';
+      $('emptyText').textContent = '还没有已完成的心愿';
+    }
+    return;
+  }
+
+  empty.hidden = true;
+
+  const frag = document.createDocumentFragment();
+  for (const w of wishes) {
+    const li = document.createElement('li');
+    li.className = 'wish-item' + (w.completed ? ' completed' : '');
+
+    const check = document.createElement('label');
+    check.className = 'wish-check';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.className = 'wish-checkbox';
+    checkbox.dataset.wishId = w.id;
+    checkbox.checked = w.completed;
+    checkbox.setAttribute('aria-label', '标记「' + w.text + '」为已完成');
+    const mark = document.createElement('span');
+    mark.className = 'wish-check-mark';
+    mark.setAttribute('aria-hidden', 'true');
+    check.appendChild(checkbox);
+    check.appendChild(mark);
+
+    const content = document.createElement('div');
+    content.className = 'wish-content';
+    const text = document.createElement('div');
+    text.className = 'wish-text';
+    text.textContent = w.text;
+    const meta = document.createElement('div');
+    meta.className = 'wish-meta';
+    const forTag = document.createElement('span');
+    forTag.className = 'wish-for';
+    forTag.textContent = '🎁 给' + w.wish_for;
+    meta.appendChild(forTag);
+    content.appendChild(text);
+    content.appendChild(meta);
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'wish-delete';
+    del.dataset.wishId = w.id;
+    del.setAttribute('aria-label', '删除心愿：' + w.text);
+    const delIcon = document.createElement('span');
+    delIcon.setAttribute('aria-hidden', 'true');
+    delIcon.textContent = '✕';
+    del.appendChild(delIcon);
+
+    li.appendChild(check);
+    li.appendChild(content);
+    li.appendChild(del);
+    frag.appendChild(li);
+  }
+  list.replaceChildren(frag);
+}
+
+function setFilter(filter) {
+  state.filter = filter;
+  document.querySelectorAll('.filter-tab').forEach(t => {
+    const active = t.dataset.filter === filter;
+    t.classList.toggle('active', active);
+    t.setAttribute('aria-pressed', String(active));
+  });
+  renderWishes();
+}
+
+function populateRecipientOptions() {
+  const select = $('wishFor');
+  const frag = document.createDocumentFragment();
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = '给谁？';
+  frag.appendChild(placeholder);
+  for (const name of [state.user.name1, state.user.name2]) {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = '🎁 给' + name;
+    frag.appendChild(opt);
+  }
+  select.replaceChildren(frag);
+}
+
+// ========== Dashboard ==========
+function loadDashboard() {
+  $('dashName1').textContent = '👦 ' + state.user.name1;
+  $('dashName2').textContent = state.user.name2 + ' 👧';
+  $('userLine').textContent = '账号：' + state.user.username;
+  populateRecipientOptions();
+  updateCounter();
+}
+
+async function refreshWishes() {
+  try {
+    const data = await api('/api/wishes');
+    state.wishes = data.wishes;
+    renderWishes();
+  } catch (e) {
+    handleAuthError(e);
+  }
+}
+
+// ========== Auth flows ==========
+function handleAuthError(e) {
+  if (e.status === 401) {
+    state.token = null;
+    state.user = null;
+    localStorage.removeItem('zdd_token');
+    showPage('pageLogin');
+    showToast('登录已过期，请重新登录');
+  } else {
+    showToast(e.message);
+  }
+}
+
+async function enterDashboard() {
+  showPage('pageDashboard');
+  loadDashboard();
+  await refreshWishes();
+}
+
+async function doRegister() {
+  const payload = {
+    username: $('regUsername').value.trim(),
+    password: $('regPassword').value,
+    name1: $('regName1').value.trim(),
+    name2: $('regName2').value.trim(),
+    anniversary: $('regDate').value
+  };
+  try {
+    const data = await api('/api/register', { method: 'POST', body: JSON.stringify(payload) });
+    state.token = data.token;
+    state.user = data.user;
+    localStorage.setItem('zdd_token', data.token);
+    showToast('🎉 空间创建成功！');
+    await enterDashboard();
+  } catch (e) {
+    showToast(e.message);
+  }
+}
+
+async function doLogin() {
+  const payload = {
+    username: $('loginUsername').value.trim(),
+    password: $('loginPassword').value
+  };
+  try {
+    const data = await api('/api/login', { method: 'POST', body: JSON.stringify(payload) });
+    state.token = data.token;
+    state.user = data.user;
+    localStorage.setItem('zdd_token', data.token);
+    showToast('💕 欢迎回来！');
+    await enterDashboard();
+  } catch (e) {
+    showToast(e.message);
+  }
+}
+
+async function doLogout() {
+  try {
+    await api('/api/logout', { method: 'POST' });
+  } catch (e) { /* ignore */ }
+  state.token = null;
+  state.user = null;
+  localStorage.removeItem('zdd_token');
+  if (counterTimer) clearTimeout(counterTimer);
+  showPage('pageLogin');
+  $('loginUsername').value = '';
+  $('loginPassword').value = '';
+  showToast('已退出登录');
+}
+
+// ========== Wish actions ==========
+async function addWish() {
+  const text = $('wishInput').value.trim();
+  const wishFor = $('wishFor').value;
+  if (!text) return showToast('请输入心愿内容 ✍️');
+  if (!wishFor) return showToast('请选择这份心愿是给谁的 💝');
+  try {
+    await api('/api/wishes', { method: 'POST', body: JSON.stringify({ text, wishFor }) });
+    $('wishInput').value = '';
+    $('wishFor').value = '';
+    showToast('✅ 心愿已添加！');
+    await refreshWishes();
+  } catch (e) {
+    handleAuthError(e);
+  }
+}
+
+async function toggleWish(id, completed) {
+  try {
+    await api('/api/wishes/' + id, { method: 'PATCH', body: JSON.stringify({ completed }) });
+    showToast(completed ? '🎉 太棒了！心愿达成！' : '💪 继续加油！');
+    await refreshWishes();
+  } catch (e) {
+    handleAuthError(e);
+  }
+}
+
+async function deleteWish(id) {
+  if (!confirm('确定要删除这条心愿吗？')) return;
+  try {
+    await api('/api/wishes/' + id, { method: 'DELETE' });
+    showToast('🗑️ 已删除');
+    await refreshWishes();
+  } catch (e) {
+    handleAuthError(e);
+  }
+}
+
+// ========== Anniversary modal ==========
+let lastFocusedElement = null;
+
+function openEditDateModal() {
+  lastFocusedElement = document.activeElement;
+  $('editDateInput').value = state.user.anniversary;
+  $('editDateInput').max = todayLocalDateString();
+  $('editDateModal').hidden = false;
+  document.body.classList.add('modal-open');
+  document.addEventListener('keydown', handleModalKeydown);
+  $('editDateInput').focus();
+}
+
+function closeEditDateModal() {
+  $('editDateModal').hidden = true;
+  document.body.classList.remove('modal-open');
+  document.removeEventListener('keydown', handleModalKeydown);
+  if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') lastFocusedElement.focus();
+  lastFocusedElement = null;
+}
+
+function handleModalKeydown(e) {
+  if (e.key === 'Escape') { e.preventDefault(); closeEditDateModal(); return; }
+  if (e.key === 'Tab') {
+    const focusable = Array.from($('editDateModal').querySelectorAll('button, input'))
+      .filter(el => !el.disabled);
+    if (focusable.length === 0) return;
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+}
+
+async function saveEditDate() {
+  const newDate = $('editDateInput').value;
+  if (!newDate) return showToast('请选择日期 📅');
+  try {
+    const data = await api('/api/anniversary', { method: 'PATCH', body: JSON.stringify({ anniversary: newDate }) });
+    state.user.anniversary = data.user.anniversary;
+    updateCounter();
+    closeEditDateModal();
+    showToast('✅ 纪念日已更新！');
+  } catch (e) {
+    handleAuthError(e);
+  }
+}
+
+// ========== Event binding ==========
+function bindEvents() {
+  $('registerForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if ($('registerForm').checkValidity()) doRegister();
+    else $('registerForm').reportValidity();
+  });
+
+  $('loginForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if ($('loginForm').checkValidity()) doLogin();
+    else $('loginForm').reportValidity();
+  });
+
+  $('toLoginBtn').addEventListener('click', () => showPage('pageLogin'));
+  $('toRegisterBtn').addEventListener('click', () => showPage('pageRegister'));
+
+  $('wishForm').addEventListener('submit', (e) => { e.preventDefault(); addWish(); });
+
+  document.querySelectorAll('.filter-tab').forEach(tab => {
+    tab.addEventListener('click', () => setFilter(tab.dataset.filter));
+  });
+
+  $('wishList').addEventListener('change', (e) => {
+    const check = e.target.closest('.wish-checkbox');
+    if (check && check.dataset.wishId) toggleWish(check.dataset.wishId, check.checked);
+  });
+  $('wishList').addEventListener('click', (e) => {
+    const btn = e.target.closest('.wish-delete');
+    if (btn && btn.dataset.wishId) deleteWish(btn.dataset.wishId);
+  });
+
+  $('editDateBtn').addEventListener('click', openEditDateModal);
+  $('editDateCancelBtn').addEventListener('click', closeEditDateModal);
+  $('editDateForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if ($('editDateForm').checkValidity()) saveEditDate();
+    else $('editDateForm').reportValidity();
+  });
+  $('editDateModal').addEventListener('click', (e) => {
+    if (e.target === $('editDateModal')) closeEditDateModal();
+  });
+
+  $('logoutBtn').addEventListener('click', doLogout);
+}
+
+// ========== Init ==========
+async function init() {
+  $('regDate').max = todayLocalDateString();
+  $('regDate').value = todayLocalDateString();
+
+  if (!state.token) {
+    showPage('pageRegister');
+    return;
+  }
+  try {
+    const data = await api('/api/me');
+    state.user = data.user;
+    await enterDashboard();
+  } catch (e) {
+    handleAuthError(e);
+  }
+}
+
+bindEvents();
+init();
+</script>
+</body>
+</html>
