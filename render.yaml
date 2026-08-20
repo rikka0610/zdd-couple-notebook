@@ -2,16 +2,12 @@ services:
   - type: web
     name: zdd-couple-notebook
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /
     envVars:
       - key: NODE_VERSION
         value: 24.18.0
-      - key: DB_PATH
-        value: /var/data/data.db
-    disk:
-      name: zdd-data
-      mountPath: /var/data
-      sizeGB: 1
+      - key: DATABASE_URL
+        sync: false
